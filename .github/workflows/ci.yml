@@ -1,0 +1,34 @@
+name: CI
+
+# This repo holds an agent definition (AGENTS.md, CLAUDE.md, skills/**) that TestMyAgent
+# reads at a pinned commit. There is no build and no test suite, so CI checks the shape
+# that TestMyAgent needs, and that no link points to a retired host.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # ubuntu-latest on purpose: this repo is public (CLAUDE.md, runner rule, exception for
+    # public devfellowship/* repos).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: The agent definition files exist
+        run: |
+          test -s AGENTS.md
+          test -s CLAUDE.md
+          test -n "$(find skills -name SKILL.md -print -quit)"
+      - name: No link to a retired host
+        run: |
+          # itera-agent-credentials.devfellowship.com (web3 UI) was retired on 2026-12-02.
+          if grep -rIn --exclude-dir=.git --exclude-dir=.github 'itera-agent-credentials\.devfellowship\.com' .; then
+            echo "A link to a retired host is left. Use https://testmyagent.com." >&2
+            exit 1
+          fi
